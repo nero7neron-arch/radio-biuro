@@ -1,0 +1,21 @@
+name: RadioBiuro
+options:
+  bundleIdPrefix: pl.darostep
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  RadioBiuro:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.darostep.radiobiuro
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        TARGETED_DEVICE_FAMILY: "1,2"
