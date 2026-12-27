@@ -1,0 +1,66 @@
+name: Build iOS RadioBiuro IPA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project RadioBiuro.xcodeproj \
+            -scheme RadioBiuro \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package RadioBiuro.ipa
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/RadioBiuro.app Payload/
+          zip -qry ../RadioBiuro.ipa Payload
+          ls -lh ../RadioBiuro.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RadioBiuro-iOS-IPA
+          path: RadioBiuro.ipa
+
+      - name: Publish to GitHub Release v1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release upload v1.0 RadioBiuro.ipa --clobber
+          else
+            gh release create v1.0 RadioBiuro.ipa \
+              --title "Radio Biuro v1.0 — Wi-Fi Cast (192.168.68.100:8009)" \
+              --notes "Natywne aplikacje Wi-Fi Google Cast (bez parowania Bluetooth) dla Androida (RadioBiuro.apk) i iPhone'a (RadioBiuro.ipa)."
+          fi
